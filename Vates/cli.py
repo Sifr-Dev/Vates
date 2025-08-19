@@ -1,4 +1,5 @@
 # Vates prototype entry point (the agent runtime).
+# prototype entry point for Vates
 import argparse
 import sys
 
