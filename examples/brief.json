@@ -1,0 +1,37 @@
+{
+  "name": "brief",
+  "version": 1,
+  "steps": [
+    {
+      "id": "count",
+      "tool": "text.word_count",
+      "args": { "text": "{{ inputs.notes }}" }
+    },
+    {
+      "id": "fetch",
+      "tool": "demo.flaky",
+      "args": { "key": "source" },
+      "max_attempts": 3
+    },
+    {
+      "id": "shout",
+      "tool": "text.upper",
+      "depends_on": ["count"],
+      "args": { "text": "{{ steps.count.output.words }} words" }
+    },
+    {
+      "id": "summary",
+      "kind": "model",
+      "depends_on": ["shout", "fetch"],
+      "args": {
+        "prompt": "Write one line about {{ steps.shout.output.text }} from {{ steps.fetch.output.attempt }} attempt(s)."
+      }
+    },
+    {
+      "id": "length",
+      "tool": "text.word_count",
+      "depends_on": ["summary"],
+      "args": { "text": "{{ steps.summary.output.text }}" }
+    }
+  ]
+}
