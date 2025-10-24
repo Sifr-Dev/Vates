@@ -780,6 +780,8 @@ def classify_error(exc: Exception, step_id: str, progress: _StepProgress) -> dic
         error = {"type": "template_error", "message": str(exc), "step_id": step_id}
     elif isinstance(exc, SchemaValidationError):
         error = {"type": "invalid_arguments", "message": str(exc), "step_id": step_id}
+    elif isinstance(exc, PlanError):
+        error = {"type": "invalid_step", "message": str(exc), "step_id": step_id}
     else:
         error = {
             "type": "internal_error",

@@ -208,6 +208,9 @@ function for retry backoff. They are not comparable to network-bound agent runs.
   `additionalProperties`, `items`, `enum`, `const`, numeric/length bounds,
   `pattern`, `uniqueItems`, and `anyOf` are enforced. `$ref`, `format`, and
   `dependentSchemas` are ignored.
+- **Write tools are allowed by default.** Side effects are classified as
+  read/write/dangerous, but only dangerous tools are fail-closed. Deny write tools
+  explicitly with `--deny` (or an allowlist) when that is too permissive.
 - **No auth, tenancy, UI, or cost accounting.** Budgets cover steps, wall time, and
   tool calls only; token/cost budgets are not implemented.
 
