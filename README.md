@@ -1,5 +1,9 @@
 # Vates
 
+<img src="assets/negative-mark.svg" alt="Negative" width="64" height="64">
+
+**English** | [العربية](README.ar.md)
+
 A replayable, guarded, evaluable LLM agent runtime — plan DAGs, SQLite checkpoints, tool policy, budgets, and an attack-scenario evaluation suite.
 
 ![Python](https://img.shields.io/badge/python-3.12%2B-3776AB)
