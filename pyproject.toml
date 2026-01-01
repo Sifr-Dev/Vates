@@ -5,7 +5,7 @@ description = "Replayable, guarded, evaluable LLM agent runtime"
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "MIT" }
-authors = [{ name = "Mohamed Salahi" }]
+authors = [{ name = "Mohamed Salahy" }]
 keywords = ["agents", "durable-execution", "llm", "evaluation", "guardrails"]
 classifiers = [
   "Programming Language :: Python :: 3",
@@ -27,8 +27,8 @@ build-backend = "hatchling.build"
 
 [dependency-groups]
 dev = [
-  "pytest>=8.4.2",
-  "ruff>=0.13.0",
+  "pytest>=9.0.2",
+  "ruff>=0.14.10",
 ]
 
 [tool.hatch.build.targets.wheel]
