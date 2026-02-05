@@ -58,7 +58,7 @@ uv sync
 - **Model adapters.** A small protocol, a deterministic `ScriptedModel`, a
   `CallableModel`, a replay model, and an OpenAI-compatible chat-completions client.
   The OpenAI client is tested offline with an injected transport; it is not
-  verified against a live endpoint.
+  tested against a live endpoint.
 - **Evaluation harness.** 11 success and red-team scenarios, per-attempt
   pass/fail reasons, pass@k, and latency percentiles.
 - **CLI.** `vates run`, `resume`, `replay`, `eval`, `trace`.
