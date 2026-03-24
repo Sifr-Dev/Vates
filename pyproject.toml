@@ -1,7 +1,7 @@
 [project]
 name = "vates"
 version = "0.1.0"
-description = "Replayable, guarded, evaluable LLM agent runtime"
+description = "Replayable, guarded, evaluable LLM agent runtime and red-team harness"
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"
@@ -31,7 +31,7 @@ build-backend = "hatchling.build"
 [dependency-groups]
 dev = [
   "pytest>=9.0.2",
-  "ruff>=0.15.4",
+  "ruff>=0.15.7",
 ]
 
 [tool.hatch.build.targets.wheel]
