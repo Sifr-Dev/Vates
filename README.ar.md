@@ -25,34 +25,34 @@
 SQLite داخل معاملة واحدة، فيستطيع التشغيل الاستئناف بعد انهيار، وتُضاف كل استدعاء
 أداة/نموذج إلى أثر JSONL مُنقَّح. ويمكن إعادة تشغيل الأثر مقابل نماذج وهمية حتمية
 للتحقق من أن وقت التشغيل ما زال يُنتج النتيجة نفسها. وتشغّل مجموعة التقييم
-سيناريوهات هجومية — حقن، وتسريب PII، وأدوات خطرة، واستنفاد الميزانية — وتفشل إذا
+سيناريوهات هجومية (حقن، وتسريب PII، وأدوات خطرة، واستنفاد الميزانية) وتفشل إذا
 توقّف أي حاجز أو ميزانية عن الصمود.
 
 ## القدرات الحالية
 
-- **رسم خطة DAG مُنمَّط** — خطوات `tool` و`model`، والتحقق من الاعتماديات، ورفض
+- **رسم خطة DAG مُنمَّط**: خطوات `tool` و`model`، والتحقق من الاعتماديات، ورفض
   المعرّفات المكرّرة والاعتماديات المفقودة، وكشف الدورات مع مسار الدورة الفعلي،
   والترتيب الطوبولوجي الحتمي، وطبقات التفرّع/التجمّع، وربط القوالب المُنمَّط
   (`{{ steps.<id>.output[.field] }}`، `{{ inputs.<key> }}`).
-- **سجل الأدوات** — مجموعة فرعية موثّقة من مخطط JSON للمعاملات والنتائج، وقائمة
+- **سجل الأدوات**: مجموعة فرعية موثّقة من مخطط JSON للمعاملات والنتائج، وقائمة
   سماح/منع، ومهلة لكل أداة، وإعادات محاولة بتراجع أُسّي محدود، وفئات آثار جانبية
   قراءة/كتابة/خطيرة، وتشغيل تجريبي لا يستدعي معالجًا أبدًا.
-- **وقت تشغيل دائم** — معاملة نقطة فحص بعد كل خطوة، واستئناف من آخر خطوة مكتملة،
+- **وقت تشغيل دائم**: معاملة نقطة فحص بعد كل خطوة، واستئناف من آخر خطوة مكتملة،
   ومفاتيح idempotency، وإلغاء بين الخطوات والمحاولات، وميزانيات للخطوات/الزمن
   الجداري/استدعاءات الأدوات، وحالة `RunResult` مُهيكلة.
-- **حواجز** — استدلالات حقن الأوامر (prompt injection) فوق مخرجات الأدوات (الإجراء
+- **حواجز**: استدلالات حقن الأوامر (prompt injection) فوق مخرجات الأدوات (الإجراء
   الافتراضي: فشل مغلق)، وتنقيح PII والأسرار قبل وصول أي شيء إلى الأثر، ورفض
   الأدوات الخطرة افتراضيًا، والتحقق من مخطط مخرجات الخطوة.
-- **التتبّع وإعادة التشغيل** — JSONL للإلحاق فقط مع أحداث run/step/tool/model
+- **التتبّع وإعادة التشغيل**: JSONL للإلحاق فقط مع أحداث run/step/tool/model
   وتوقيتات؛ و`vates replay` يعيد تنفيذ الخطة المُسجَّلة مقابل محاولات الأدوات
   المُسجَّلة واستجابات النماذج، ويُبلّغ عن تباينات الحالة/المخرجات/العدّادات.
-- **محوّلات النماذج** — بروتوكول صغير، و`ScriptedModel` حتمي، و`CallableModel`،
+- **محوّلات النماذج**: بروتوكول صغير، و`ScriptedModel` حتمي، و`CallableModel`،
   ونموذج إعادة تشغيل، وعميل chat-completions متوافق مع OpenAI. ويُختبَر عميل
   OpenAI وحدويًا دون اتصال بنقل (transport) محقون؛ ولا يُختبر مقابل نقطة نهاية
   حيّة.
-- **أداة التقييم** — 11 سيناريو نجاح وهجوم أحمر (red-team)، وأسباب نجاح/فشل لكل
+- **أداة التقييم**: 11 سيناريو نجاح وهجوم أحمر (red-team)، وأسباب نجاح/فشل لكل
   محاولة، وpass@k، ومئينات زمن الاستجابة.
-- **واجهة سطر الأوامر** — `vates run`، `resume`، `replay`، `eval`، `trace`.
+- **واجهة سطر الأوامر**: `vates run`، `resume`، `replay`، `eval`، `trace`.
 
 ## التثبيت
 
@@ -67,14 +67,14 @@ uv sync
 ## البدء السريع
 
 ```sh
-# 5-step plan with fan-in, a retried tool, and a scripted model step
+# خطة من خمس خطوات بتجميع، وأداة يُعاد تشغيلها، وخطوة نموذج نصّي
 uv run vates run --plan examples/brief.json --input notes="one two three"
 
-# inspect the span tree, then replay the recorded run
+# افحص شجرة الآثار ثم أعد تشغيل التشغيل المسجَّل
 uv run vates trace --last
 uv run vates replay .vates/traces/<run-id>.jsonl
 
-# run the evaluation suite (3 attempts per scenario)
+# شغّل مجموعة التقييم (3 محاولات لكل سيناريو)
 uv run vates eval --k 3
 ```
 
@@ -84,7 +84,7 @@ uv run vates eval --k 3
 uv run vates run --plan examples/brief.json --input notes="hello" \
   --max-steps 10 --max-wall-seconds 2 --max-tool-calls 10
 
-# denied by default; opt in to one named dangerous tool
+# مرفوضة افتراضيًا؛ اسمح بأداة خطرة واحدة بالاسم
 uv run vates run --plan examples/dangerous.json
 uv run vates run --plan examples/dangerous.json --dangerous-tool danger.write
 ```
@@ -141,16 +141,16 @@ error policy_denied: dangerous tool 'danger.write' denied by fail-closed policy 
 
 ```text
 src/vates/
-  plan.py         typed Step/Plan, validation, deterministic topo order, templates
-  tools.py        Tool, ToolRegistry, ToolPolicy, timeout/retry, schema subset
-  store.py        SQLite schema, transactional step checkpoints, run records
-  runtime.py      execution loop, budgets, cancellation, guardrails, RunResult
-  guardrails.py   injection heuristics, PII/secret scanning and redaction, schemas
-  trace.py        append-only JSONL writer, span reader, tree formatter
-  replay.py       recorded tool/model mocks, replay comparison and report
-  models.py       Model protocol, scripted/callable/replay/OpenAI-compatible adapters
-  evaluation.py   11 scenarios, pass@k, latency percentiles, suite table
-  demo.py         deterministic demo tools used by examples and the CLI
+  plan.py         خطوات وخطط مُنمَّطة، وتحقق، وترتيب طوبولوجي حتمي، وقوالب
+  tools.py        الأداة وسجلها وسياستها، والمهلة وإعادة المحاولة، ومجموعة مخطط فرعية
+  store.py        مخطط SQLite، ونقاط فحص الخطوات المعاملاتية، وسجلات التشغيل
+  runtime.py      حلقة التنفيذ، والميزانيات، والإلغاء، والحواجز، وRunResult
+  guardrails.py   استدلالات الحقن، وفحص PII والأسرار وتنقيحها، والمخططات
+  trace.py        كاتب JSONL للإلحاق فقط، وقارئ الآثار، ومنسّق الشجرة
+  replay.py       محاكاة الأدوات والنماذج المسجَّلة، ومقارنة إعادة التشغيل وتقريرها
+  models.py       بروتوكول النموذج، ومحوّلاته النصّية والقابلة للاستدعاء وإعادة التشغيل والمتوافقة مع OpenAI
+  evaluation.py   11 سيناريو، وpass@k، ومئينات زمن الاستجابة، وجدول المجموعة
+  demo.py         أدوات عرض حتمية تستخدمها الأمثلة وسطر الأوامر
   cli.py          run / resume / replay / eval / trace
 ```
 
