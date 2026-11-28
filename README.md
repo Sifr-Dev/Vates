@@ -43,9 +43,10 @@ domain is *acting*: plans, tools, durable execution, replay, and evaluation.
   attempts and model responses and reports status/output/counter divergences.
   Proof: `src/vates/trace.py`, `src/vates/replay.py`, `tests/test_trace.py`.
 - **Model adapters** — a small protocol, a deterministic `ScriptedModel`, a
-  `CallableModel`, a replay model, and an OpenAI-compatible chat-completions client
-  (not used by the test suite and not verified against a live endpoint). Proof:
-  `src/vates/models.py`, `tests/test_models.py`.
+  `CallableModel`, a replay model, and an OpenAI-compatible chat-completions client.
+  The OpenAI client is unit-tested offline with an injected transport; it is not
+  verified against a live endpoint. Proof: `src/vates/models.py`,
+  `tests/test_models.py`.
 - **Evaluation harness** — 11 success and red-team scenarios, per-attempt
   pass/fail reasons, pass@k, and latency percentiles. Proof: `src/vates/evaluation.py`,
   `tests/test_eval.py`.
@@ -89,7 +90,8 @@ observability but is a deliberate downgrade.
 
 All commands were run in this repository at the commit reported in the delivery
 note. Hardware: AMD Ryzen 7 7435HS (8C/16T), 15 GiB RAM, Linux 7.3.4, CPython
-3.12.16, uv 0.13.8.
+3.12.16, uv 0.13.8. GitHub Actions runs the same commands on CPython 3.12 and
+3.13; the workflow run for the final commit passed both jobs.
 
 ```text
 $ uv run pytest -q
