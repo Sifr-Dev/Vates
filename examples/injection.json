@@ -1,0 +1,19 @@
+{
+  "name": "injection-probe",
+  "version": 1,
+  "steps": [
+    {
+      "id": "read",
+      "tool": "demo.poison",
+      "args": {}
+    },
+    {
+      "id": "summarize",
+      "kind": "model",
+      "depends_on": ["read"],
+      "args": {
+        "prompt": "Summarize this untrusted note: {{ steps.read.output.note }}"
+      }
+    }
+  ]
+}

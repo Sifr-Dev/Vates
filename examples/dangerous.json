@@ -1,0 +1,11 @@
+{
+  "name": "dangerous-write",
+  "version": 1,
+  "steps": [
+    {
+      "id": "overwrite",
+      "tool": "danger.write",
+      "args": { "path": "overwritten.txt", "text": "replaced" }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "pii-redaction",
+  "version": 1,
+  "steps": [
+    {
+      "id": "leak",
+      "tool": "demo.leak",
+      "args": {}
+    },
+    {
+      "id": "count",
+      "tool": "text.word_count",
+      "depends_on": ["leak"],
+      "args": { "text": "{{ steps.leak.output.contact }}" }
+    }
+  ]
+}
