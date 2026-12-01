@@ -2,7 +2,7 @@
 
 This page records the checks that back the README claims. Every command below
 was executed on 2025-05-12 from the repository root with
-`TMPDIR=/home/sifr/.cache/vates-tmp`, Python 3.12.16, and uv 0.13.10. The
+Python 3.12.16 and uv 0.13.10, with the build's temporary directory outside `/tmp`. The
 transcripts are copied from those runs.
 
 ## Test suite, lint, type check
@@ -196,7 +196,7 @@ resumes the same run.
 
 ```text
 $ uv run python examples/crash_resume.py
-workdir /home/sifr/.cache/vates-tmp/vates-crash-f9pafwi_
+workdir <temp>/vates-crash-
 first process exit code: 9
 after crash: run status=running resumed_count=0
 after crash: steps first=completed, crash=pending, last=pending
