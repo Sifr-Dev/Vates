@@ -272,10 +272,12 @@ class ToolRegistry:
                 timeout_s=timeout_s,
             )
             started = time.perf_counter()
+
+            def invoke(ctx: ToolContext = context) -> Any:
+                return tool.handler(args, ctx)
+
             try:
-                output = _call_with_timeout(
-                    lambda context=context: tool.handler(args, context), timeout_s
-                )
+                output = _call_with_timeout(invoke, timeout_s)
                 if tool.output_schema is not None:
                     validate_schema(output, tool.output_schema, path="result")
             except ToolError as exc:
