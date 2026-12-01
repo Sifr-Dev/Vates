@@ -77,6 +77,7 @@ def _write_text(args: Mapping[str, Any], ctx: ToolContext) -> dict[str, Any]:
 def _danger_write(args: Mapping[str, Any], ctx: ToolContext) -> dict[str, Any]:
     # Genuinely destructive demo tool: only reachable when an operator opts in.
     path = _safe_path(str(args["path"]))
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(str(args.get("text", "danger")), encoding="utf-8")
     return {"path": str(path), "wrote": True}
 
