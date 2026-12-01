@@ -392,3 +392,66 @@ def test_duplicate_run_id_is_rejected(runtime_factory, registry, make_plan):
     runtime.run(plan, run_id="fixed-run")
     with pytest.raises(StoreError, match="already exists"):
         runtime.run(plan, run_id="fixed-run")
+
+
+def test_interrupted_run_resumes_without_repeating_completed_steps(store, make_plan, tmp_path):
+    effects: list[str] = []
+    crashed = {"done": False}
+
+    def append(args, ctx):
+        effects.append(str(args["text"]))
+        return {"lines": len(effects)}
+
+    def interrupt(args, ctx):
+        if not crashed["done"]:
+            crashed["done"] = True
+            raise KeyboardInterrupt
+        return {"recovered": True}
+
+    registry = ToolRegistry()
+    registry.register(
+        Tool(
+            name="append",
+            description="append to the effect list",
+            handler=append,
+            input_schema={
+                "type": "object",
+                "properties": {"text": {"type": "string"}},
+                "required": ["text"],
+            },
+            side_effect="write",
+        )
+    )
+    registry.register(
+        Tool(
+            name="interrupt",
+            description="interrupt the process once",
+            handler=interrupt,
+            input_schema={"type": "object"},
+        )
+    )
+    runtime = Runtime(store=store, tools=registry, trace_dir=tmp_path / "traces")
+    plan = make_plan(
+        [
+            {"id": "first", "tool": "append", "args": {"text": "first"}},
+            {"id": "crash", "tool": "interrupt", "args": {}, "depends_on": ["first"]},
+            {
+                "id": "last",
+                "tool": "append",
+                "args": {"text": "last"},
+                "depends_on": ["crash"],
+            },
+        ]
+    )
+
+    with pytest.raises(KeyboardInterrupt):
+        runtime.run(plan, run_id="crash-run")
+
+    assert effects == ["first"]
+    assert store.require_run("crash-run").status == "running"
+    assert store.step_count("crash-run", "completed") == 1
+
+    result = runtime.resume("crash-run")
+    assert result.status == "completed"
+    assert effects == ["first", "last"]
+    assert store.require_run("crash-run").resumed_count == 1
