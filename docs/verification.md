@@ -129,9 +129,9 @@ outputs
 }
 ```
 
-Tool calls rise from three to five, which are the three remaining tool steps
-(`shout`, `length`) plus the model call. The completed `count` and `fetch` steps
-are read from their checkpoints, not executed again.
+Tool calls rise from three to five: `shout` and `length` add two tool calls,
+and `summary` adds one model call. The completed `count` and `fetch` steps are
+read from their checkpoints, not executed again.
 
 ## Claim: the policy blocks an undeclared tool
 
