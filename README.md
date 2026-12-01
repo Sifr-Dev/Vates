@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/mark.svg" width="120" alt="Vates mark"></p>
+<p align="center"><img src="assets/brand/product.svg" alt="Vates" width="64" height="64"></p>
 
 # Vates
 
@@ -215,6 +215,8 @@ $ uv run vates eval --k 3
 ```
 
 The full table and the transcripts are in [docs/verification.md](docs/verification.md).
+
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="assets/brand/lockup-horizontal-light.svg"><img src="assets/brand/lockup-horizontal-dark.svg" alt="Sifr" width="240"></picture><br><sub><a href="https://sifr.is-a.dev/p/vates/">Vates</a> · part of <a href="https://sifr.is-a.dev">Sifr</a></sub></p>
 
 ## License
 
