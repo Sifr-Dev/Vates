@@ -4,14 +4,15 @@ version = "0.1.0"
 description = "Replayable, guarded, evaluable LLM agent runtime"
 readme = "README.md"
 requires-python = ">=3.12"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "Mohamed Salahy" }]
 keywords = ["agents", "durable-execution", "llm", "evaluation", "guardrails"]
 classifiers = [
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
-  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
 ]
 dependencies = []
 
@@ -20,9 +21,11 @@ vates = "vates.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/Sifr-Dev/Vates"
+Repository = "https://github.com/Sifr-Dev/Vates"
+Issues = "https://github.com/Sifr-Dev/Vates/issues"
 
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [dependency-groups]
