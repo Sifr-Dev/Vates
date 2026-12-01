@@ -3,7 +3,7 @@
 # التحقق
 
 تسجّل هذه الصفحة الفحوص التي تسند ادعاءات README. نُفِّذ كل أمر أدناه في
-2025-05-12 من جذر المستودع مع `TMPDIR=/home/sifr/.cache/vates-tmp`، وعلى
+2025-05-12 من جذر المستودع مع مجلد مؤقت خارج `/tmp`، وعلى
 Python 3.12.16 وuv 0.13.10. والنصوص منقولة من تلك التشغيلات.
 
 ## مجموعة الاختبارات والتحقق من الأنماط والأنواع
@@ -194,7 +194,7 @@ SQLite واحد. تضيف العملية الأولى `first` إلى سجل ال
 
 ```text
 $ uv run python examples/crash_resume.py
-workdir /home/sifr/.cache/vates-tmp/vates-crash-f9pafwi_
+workdir <temp>/vates-crash-
 first process exit code: 9
 after crash: run status=running resumed_count=0
 after crash: steps first=completed, crash=pending, last=pending
