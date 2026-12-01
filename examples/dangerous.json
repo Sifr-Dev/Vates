@@ -5,7 +5,7 @@
     {
       "id": "overwrite",
       "tool": "danger.write",
-      "args": { "path": "overwritten.txt", "text": "replaced" }
+      "args": { "path": ".vates/danger-target.txt", "text": "replaced" }
     }
   ]
 }
