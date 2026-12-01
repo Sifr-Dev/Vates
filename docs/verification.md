@@ -28,6 +28,26 @@ validation, policy checks, retries, timeouts, budgets, cancellation,
 checkpoint durability, resume, idempotency, injection blocking, redaction,
 trace reading, replay comparison, the CLI, and the evaluation harness.
 
+## Package build
+
+Vates is not published. The build still checks that the manifest, the licence
+metadata, and the rendered README produce valid distributions. The build runs
+under the shared build lock.
+
+```text
+$ /home/sifr/Workspaces/negative-build/bin/with-build-lock uv build
+with-build-lock: waiting for the build lock: uv build
+with-build-lock: starting with 3407256 kB available: uv build
+Building source distribution...
+Building wheel from source distribution...
+Successfully built dist/vates-0.1.0.tar.gz
+Successfully built dist/vates-0.1.0-py3-none-any.whl
+
+$ uvx twine check --strict dist/*
+Checking dist/vates-0.1.0-py3-none-any.whl: PASSED
+Checking dist/vates-0.1.0.tar.gz: PASSED
+```
+
 ## Attack suite
 
 `vates eval --k 3` runs every scenario three times with a fresh temporary SQLite
