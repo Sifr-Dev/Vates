@@ -3,5 +3,6 @@
   "description": "Replayable, guarded, evaluable LLM agent runtime and red-team harness",
   "stack": ["python", "uv"],
   "status": "active",
-  "primary_language": "Python"
+  "primary_language": "Python",
+  "license": "MIT"
 }
