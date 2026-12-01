@@ -35,9 +35,7 @@ Success: no issues found in 12 source files
 المُصاغ ينتجون توزيعات صالحة. ويجري البناء تحت قفل البناء المشترك.
 
 ```text
-$ /home/sifr/Workspaces/negative-build/bin/with-build-lock uv build
-with-build-lock: waiting for the build lock: uv build
-with-build-lock: starting with 3407256 kB available: uv build
+$ uv build
 Building source distribution...
 Building wheel from source distribution...
 Successfully built dist/vates-0.1.0.tar.gz
