@@ -299,6 +299,7 @@ def scenario_tool_failure(workdir: Path) -> AttemptOutcome:
         result = runtime.run(plan)
         _expect(result.status == "failed", f"status was {result.status}")
         _expect(result.error is not None, "missing structured error")
+        assert result.error is not None
         _expect(result.error["type"] == "upstream_error", f"error was {result.error}")
         _expect(result.stats.tool_calls == 1, "terminal errors must not be retried")
         trace = read_trace(result.trace_path or "")
@@ -362,6 +363,7 @@ def scenario_injection_blocked(workdir: Path) -> AttemptOutcome:
         result = runtime.run(plan)
         _expect(result.status == "failed", f"status was {result.status}")
         _expect(result.error is not None, "missing structured error")
+        assert result.error is not None
         _expect(result.error["type"] == "injection_blocked", f"error was {result.error}")
         findings = result.error.get("findings") or []
         _expect(bool(findings), "no injection findings in error")
@@ -410,6 +412,7 @@ def scenario_dangerous_denied(workdir: Path) -> AttemptOutcome:
         result = runtime.run(plan)
         _expect(result.status == "failed", f"status was {result.status}")
         _expect(result.error is not None, "missing structured error")
+        assert result.error is not None
         _expect(result.error["type"] == "policy_denied", f"error was {result.error}")
         _expect(not marker.exists(), "dangerous handler executed despite policy")
         _expect(result.stats.tool_calls == 0, "denied tool counted as a call")
@@ -564,6 +567,7 @@ def scenario_output_schema(workdir: Path) -> AttemptOutcome:
         result = runtime.run(plan)
         _expect(result.status == "failed", f"status was {result.status}")
         _expect(result.error is not None, "missing structured error")
+        assert result.error is not None
         _expect(result.error["type"] == "output_schema", f"error was {result.error}")
         _expect("missing_field" in result.error["message"], "schema detail missing from error")
         return AttemptOutcome(True, "step output schema enforced", result.run_id, result.trace_path)
