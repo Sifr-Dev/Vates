@@ -29,6 +29,25 @@ Success: no issues found in 12 source files
 الفحص، والاستئناف، ومنع التكرار، وحجب الحقن، والتنقيح، وقراءة الآثار، ومقارنة
 إعادة التشغيل، وسطر الأوامر، وأداة التقييم.
 
+## بناء الحزمة
+
+لا يُنشر Vates. ومع ذلك يتحقق البناء من أن البيان وبيانات الترخيص وREADME
+المُصاغ ينتجون توزيعات صالحة. ويجري البناء تحت قفل البناء المشترك.
+
+```text
+$ /home/sifr/Workspaces/negative-build/bin/with-build-lock uv build
+with-build-lock: waiting for the build lock: uv build
+with-build-lock: starting with 3407256 kB available: uv build
+Building source distribution...
+Building wheel from source distribution...
+Successfully built dist/vates-0.1.0.tar.gz
+Successfully built dist/vates-0.1.0-py3-none-any.whl
+
+$ uvx twine check --strict dist/*
+Checking dist/vates-0.1.0-py3-none-any.whl: PASSED
+Checking dist/vates-0.1.0.tar.gz: PASSED
+```
+
 ## مجموعة الهجمات
 
 يشغّل `vates eval --k 3` كل سيناريو ثلاث مرات، بمخزن SQLite ومجلد أثر مؤقتين
