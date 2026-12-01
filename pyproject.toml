@@ -5,7 +5,7 @@ description = "Replayable, guarded, evaluable LLM agent runtime"
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "MIT" }
-authors = [{ name = "Mohamed Salahi" }]
+authors = [{ name = "Mohamed Salahy" }]
 keywords = ["agents", "durable-execution", "llm", "evaluation", "guardrails"]
 classifiers = [
   "Programming Language :: Python :: 3",

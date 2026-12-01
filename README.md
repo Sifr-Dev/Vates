@@ -1,14 +1,21 @@
 # Vates
 
-<img src="assets/negative-mark.svg" alt="Negative" width="64" height="64">
-
-**English** | [العربية](README.ar.md)
-
-A replayable, guarded, evaluable LLM agent runtime — plan DAGs, SQLite checkpoints, tool policy, budgets, and an attack-scenario evaluation suite.
-
 ![Python](https://img.shields.io/badge/python-3.12%2B-3776AB)
 [![CI](https://github.com/Sifr-Dev/Vates/actions/workflows/ci.yml/badge.svg)](https://github.com/Sifr-Dev/Vates/actions/workflows/ci.yml)
 ![License](https://img.shields.io/badge/license-MIT-blue)
+
+**English** | [العربية](README.ar.md)
+
+A runtime for LLM agents that you can replay and test. You describe a plan as a
+graph of steps (call a tool, call a model). Vates runs it under budgets and a
+deny-by-default tool policy, saves a checkpoint after every step so a crashed run
+can resume, and writes a redacted trace you can replay. A built-in attack suite
+(prompt injection, PII leaks, dangerous tools, budget exhaustion) fails if a
+guardrail stops holding.
+
+Requires Python 3.12 or newer.
+
+It is not a general agent framework and has no retrieval layer.
 
 ## What it is
 
@@ -20,50 +27,45 @@ mocks to check that the runtime still produces the same result. An evaluation su
 runs attack scenarios — injection, PII leakage, dangerous tools, budget exhaustion —
 and fails if any guardrail or budget stops holding.
 
-This is not a general agent framework and there is no knowledge/RAG layer. The
-domain is *acting*: plans, tools, durable execution, replay, and evaluation.
+## Install
 
-## Current capabilities
-
-- **Typed plan DAG** — `tool` and `model` steps, dependency validation, duplicate-id
-  and missing-dependency rejection, cycle detection with the concrete cycle path,
-  deterministic topological order, fan-out/fan-in layers, and typed template binding
-  (`{{ steps.<id>.output[.field] }}`, `{{ inputs.<key> }}`). Proof: `src/vates/plan.py`,
-  `tests/test_plan.py`.
-- **Tool registry** — a documented JSON-schema subset for arguments and results,
-  allowlist/denylist, per-tool timeout, retries with capped exponential backoff,
-  read/write/dangerous side-effect classes, and dry-run that never invokes a handler.
-  Proof: `src/vates/tools.py`, `tests/test_tools.py` (29 tests).
-- **Durable runtime** — a checkpoint transaction after every step, resume from the
-  last completed step, idempotency keys, cancellation between steps and attempts,
-  budgets for steps/wall-time/tool calls, and structured `RunResult` state.
-  Proof: `src/vates/runtime.py`, `src/vates/store.py`, `tests/test_runtime.py`.
-- **Guardrails** — prompt-injection heuristics over tool output (default action:
-  fail closed), PII and secret redaction before anything reaches a trace,
-  dangerous-tool denial by default, and step output-schema validation.
-  Proof: `src/vates/guardrails.py`, `tests/test_guardrails.py`.
-- **Tracing and replay** — append-only JSONL with run/step/tool/model events and
-  timings; `vates replay` re-executes the recorded plan against recorded tool
-  attempts and model responses and reports status/output/counter divergences.
-  Proof: `src/vates/trace.py`, `src/vates/replay.py`, `tests/test_trace.py`.
-- **Model adapters** — a small protocol, a deterministic `ScriptedModel`, a
-  `CallableModel`, a replay model, and an OpenAI-compatible chat-completions client.
-  The OpenAI client is unit-tested offline with an injected transport; it is not
-  verified against a live endpoint. Proof: `src/vates/models.py`,
-  `tests/test_models.py`.
-- **Evaluation harness** — 11 success and red-team scenarios, per-attempt
-  pass/fail reasons, pass@k, and latency percentiles. Proof: `src/vates/evaluation.py`,
-  `tests/test_eval.py`.
-- **CLI** — `vates run`, `resume`, `replay`, `eval`, `trace`. Proof: `src/vates/cli.py`,
-  `tests/test_cli.py`.
-
-## Quick start
+From source (with [uv](https://docs.astral.sh/uv/)):
 
 ```sh
 git clone https://github.com/Sifr-Dev/Vates
 cd Vates
 uv sync
+```
 
+## Current capabilities
+
+- **Typed plan DAG.** `tool` and `model` steps, dependency validation, duplicate-id
+  and missing-dependency rejection, cycle detection with the concrete cycle path,
+  deterministic topological order, fan-out/fan-in layers, and typed template binding
+  (`{{ steps.<id>.output[.field] }}`, `{{ inputs.<key> }}`).
+- **Tool registry.** A documented JSON-schema subset for arguments and results,
+  allowlist/denylist, per-tool timeout, retries with capped exponential backoff,
+  read/write/dangerous side-effect classes, and dry-run that never invokes a handler.
+- **Durable runtime.** A checkpoint transaction after every step, resume from the
+  last completed step, idempotency keys, cancellation between steps and attempts,
+  budgets for steps/wall-time/tool calls, and structured `RunResult` state.
+- **Guardrails.** Prompt-injection heuristics over tool output (default action:
+  fail closed), PII and secret redaction before anything reaches a trace,
+  dangerous-tool denial by default, and step output-schema validation.
+- **Tracing and replay.** Append-only JSONL with run/step/tool/model events and
+  timings; `vates replay` re-executes the recorded plan against recorded tool
+  attempts and model responses and reports status/output/counter divergences.
+- **Model adapters.** A small protocol, a deterministic `ScriptedModel`, a
+  `CallableModel`, a replay model, and an OpenAI-compatible chat-completions client.
+  The OpenAI client is tested offline with an injected transport; it is not
+  verified against a live endpoint.
+- **Evaluation harness.** 11 success and red-team scenarios, per-attempt
+  pass/fail reasons, pass@k, and latency percentiles.
+- **CLI.** `vates run`, `resume`, `replay`, `eval`, `trace`.
+
+## Quick start
+
+```sh
 # 5-step plan with fan-in, a retried tool, and a scripted model step
 uv run vates run --plan examples/brief.json --input notes="one two three"
 
@@ -91,11 +93,6 @@ The runtime default is fail-closed: a matched injection heuristic fails the run.
 observability but is a deliberate downgrade.
 
 ## Verification
-
-All commands were run in this repository at the commit reported in the delivery
-note. Hardware: AMD Ryzen 7 7435HS (8C/16T), 15 GiB RAM, Linux 7.3.4, CPython
-3.12.16, uv 0.13.8. GitHub Actions runs the same commands on CPython 3.12 and
-3.13; the workflow run for the final commit passed both jobs.
 
 ```text
 $ uv run pytest -q
@@ -174,10 +171,10 @@ Design choices worth knowing:
 ## Benchmarks
 
 There is one measured workload: the evaluation suite above (11 scenarios × 3
-attempts = 33 attempts, 0.10 s total, p50 2.42 ms, p95 5.32 ms per scenario on the
-hardware listed under Verification). Measurements include temporary-directory
-SQLite and trace I/O, run the deterministic scripted model, and use a no-op sleep
-function for retry backoff. They are not comparable to network-bound agent runs.
+attempts = 33 attempts, 0.10 s total, p50 2.42 ms, p95 5.32 ms per scenario).
+Measurements include temporary-directory SQLite and trace I/O, run the
+deterministic scripted model, and use a no-op sleep function for retry backoff.
+They are not comparable to network-bound agent runs.
 
 ## Limitations
 
@@ -220,7 +217,7 @@ function for retry backoff. They are not comparable to network-bound agent runs.
 - **No auth, tenancy, UI, or cost accounting.** Budgets cover steps, wall time, and
   tool calls only; token/cost budgets are not implemented.
 
-## Roadmap (NOT IMPLEMENTED)
+## What it does not do
 
 - Parallel step execution with a bounded worker pool.
 - Hash-chained or signed traces for tamper evidence.
