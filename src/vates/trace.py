@@ -238,14 +238,17 @@ def format_tree(trace: TraceRun) -> str:
         lines.append(f"{branch} step {step.step_id} [{step.status}] {step.duration_ms:.1f}ms")
         child_prefix = "   " if last else "│  "
         for call in step.tool_calls:
-            state = "ok" if call.ok else f"error:{call.error.get('type', '?')}"
+            state = "ok" if call.ok else f"error:{(call.error or {}).get('type', '?')}"
             lines.append(
                 f"{child_prefix}└─ tool {call.tool} attempt={call.attempt} "
                 f"[{state}] {call.duration_ms:.1f}ms"
             )
-        for call in step.model_calls:
-            state = "ok" if call.error is None else "error"
-            lines.append(f"{child_prefix}└─ model {call.model} [{state}] {call.duration_ms:.1f}ms")
+        for model_call in step.model_calls:
+            state = "ok" if model_call.error is None else "error"
+            lines.append(
+                f"{child_prefix}└─ model {model_call.model} [{state}] "
+                f"{model_call.duration_ms:.1f}ms"
+            )
         if step.guardrail and step.guardrail.get("injection"):
             lines.append(
                 f"{child_prefix}   guardrail: "

@@ -30,6 +30,7 @@ build-backend = "hatchling.build"
 
 [dependency-groups]
 dev = [
+  "mypy>=1.13",
   "pytest>=8.3",
   "ruff>=0.8",
 ]
@@ -47,3 +48,12 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src/vates"]
+disallow_untyped_defs = true
+check_untyped_defs = true
+no_implicit_optional = true
+warn_redundant_casts = true
+warn_unused_ignores = true
