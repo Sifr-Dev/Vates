@@ -285,7 +285,7 @@ uv run mypy
 uv run vates eval --k 3
 uv run vates run --plan examples/brief.json --input notes="one two three"
 uv run vates trace --last
-uv run vates replay .vates/traces/<run-id>.jsonl
+uv run vates replay .vates/traces/run-78009ea0a5f0.jsonl
 uv run python examples/crash_resume.py
 ```
 
