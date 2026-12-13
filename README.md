@@ -190,7 +190,6 @@ re-executed on resume, so side-effecting tools must use the
   trace redaction, replay mechanics.
 - [Verification](docs/verification.md): test counts, attack suite contents, and
   the real transcripts for budget enforcement, policy denial, and crash resume.
-- [Limits](docs/limits.md): single process, replay guarantees, model
   nondeterminism, heuristic guardrails.
 
 Arabic documentation lives in [docs/ar](docs/ar/architecture.md).
