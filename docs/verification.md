@@ -309,4 +309,3 @@ uv run python examples/crash_resume.py
 
 Model and provider behavior is not verified here. The suite runs a scripted
 adapter, and the OpenAI-compatible client is tested with an injected transport.
-See [limits](limits.md) for what replay cannot guarantee.
