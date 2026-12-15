@@ -57,6 +57,13 @@ class StoreError(RuntimeError):
     pass
 
 
+def _loads_object(raw: str) -> dict[str, Any]:
+    parsed: Any = json.loads(raw)
+    if not isinstance(parsed, dict):
+        raise StoreError("stored JSON value is not an object")
+    return parsed
+
+
 @dataclass(frozen=True, slots=True)
 class RunRecord:
     run_id: str
@@ -84,19 +91,19 @@ class RunRecord:
 
     @property
     def error(self) -> dict[str, Any] | None:
-        return None if self.error_json is None else json.loads(self.error_json)
+        return None if self.error_json is None else _loads_object(self.error_json)
 
     @property
     def result(self) -> dict[str, Any] | None:
-        return None if self.result_json is None else json.loads(self.result_json)
+        return None if self.result_json is None else _loads_object(self.result_json)
 
     @property
     def budgets(self) -> dict[str, Any]:
-        return json.loads(self.budgets_json)
+        return _loads_object(self.budgets_json)
 
     @property
     def inputs(self) -> dict[str, Any]:
-        return json.loads(self.inputs_json)
+        return _loads_object(self.inputs_json)
 
     @property
     def finished(self) -> bool:

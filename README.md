@@ -159,6 +159,8 @@ argument is a placeholder.
 
 ## Security model
 
+See [SECURITY.md](SECURITY.md) for how to report a vulnerability.
+
 - **Fail-closed tools.** Every tool declares a side-effect class. Dangerous tools
   are denied unless the operator opts in by name or sets `allow_dangerous`. An
   allowlist makes the policy deny every tool that is not named. The check runs
@@ -198,22 +200,43 @@ Arabic documentation lives in [docs/ar](docs/ar/architecture.md).
 
 ```text
 $ uv run pytest -q
-138 passed in 2.09s
+138 passed in 0.64s
 
 $ uv run ruff check
 All checks passed!
 
 $ uv run ruff format --check
-30 files already formatted
+31 files already formatted
 
 $ uv run mypy
 Success: no issues found in 12 source files
 
 $ uv run vates eval --k 3
-11/11 scenarios passed; pass@1=1.000 pass@3=1.000; 33/33 attempts; p50=19.61ms p95=38.38ms
+11/11 scenarios passed; pass@1=1.000 pass@3=1.000; 33/33 attempts; p50=2.11ms p95=3.69ms
 ```
 
 The full table and the transcripts are in [docs/verification.md](docs/verification.md).
+
+## Benchmarks (measured 2026-12-16)
+
+Measured on an AMD Ryzen 7 7435HS running Linux 7.3.6-zen1-1-zen, from the
+repository root. Latency includes temporary SQLite writes, trace writes, and
+scenario assertions, so it measures harness overhead with the deterministic
+scripted model, not model speed. No network call is involved.
+
+```sh
+uv run python scripts/bench.py --k 3
+```
+
+```text
+11/11 scenarios passed; pass@1=1.000 pass@3=1.000; 33/33 attempts; total 0.08s; p50=2.09ms p95=4.38ms
+bench k=3 scenarios=11 attempts=33 passed_attempts=33 internal_ms=84.51 wall_ms=84.55 p50_ms=2.09 p95_ms=4.38
+```
+
+The `bench` line reports the time measured around the suite itself
+(`internal_ms`/`wall_ms` ≈ 85 ms for 11 scenarios × 3 attempts). The same
+command under `time` took 0.179 s including interpreter and `uv` startup.
+Timings vary by machine and load; rerun the command above to reproduce.
 
 <p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="assets/brand/lockup-horizontal-light.svg"><img src="assets/brand/lockup-horizontal-dark.svg" alt="Sifr" width="240"></picture><br><sub><a href="https://sifr.is-a.dev/p/vates/">Vates</a> · part of <a href="https://sifr.is-a.dev">Sifr</a> · <a href="assets/brand/README.md">Brand assets</a></sub></p>
 
