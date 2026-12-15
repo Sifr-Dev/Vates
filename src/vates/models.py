@@ -187,4 +187,7 @@ class OpenAICompatibleModel:
             method="POST",
         )
         with urllib.request.urlopen(request, timeout=self.timeout_s) as response:  # noqa: S310
-            return json.loads(response.read().decode("utf-8"))
+            parsed: Any = json.loads(response.read().decode("utf-8"))
+        if not isinstance(parsed, dict):
+            raise ModelError("malformed chat-completions response", kind="protocol")
+        return parsed
