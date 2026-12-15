@@ -217,20 +217,28 @@ Arabic documentation lives in [docs/ar](docs/ar/architecture.md).
 
 ```text
 $ uv run pytest -q
-148 passed in 0.90s
+182 passed
+
+$ uv run pytest -q --cov=src/vates --cov-report=term
+TOTAL  2228 statements  41 missed  98% coverage
 
 $ uv run ruff check
 All checks passed!
 
 $ uv run ruff format --check
-32 files already formatted
+35 files already formatted
 
 $ uv run mypy
-Success: no issues found in 12 source files
+Success: no issues found in 13 source files
 
 $ uv run vates eval --k 3
 11/11 scenarios passed; pass@1=1.000 pass@3=1.000; 33/33 attempts; p50=2.11ms p95=3.69ms
 ```
+
+The package ships `py.typed`. Async callers can use `AsyncRuntime`
+(async `run`/`resume`, sync `cancel`), `acomplete`, and `areplay` from
+`vates.async_api`; the synchronous core remains the single implementation
+and runs in a worker thread.
 
 The full table and the transcripts are in [docs/verification.md](docs/verification.md).
 
