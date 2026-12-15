@@ -195,8 +195,9 @@ See [SECURITY.md](SECURITY.md) for how to report a vulnerability.
   validated against a documented JSON-schema subset. Schema errors fail the run
   with a structured error.
 - **No network in the suite.** Tests, examples, and the evaluation suite use the
-  deterministic scripted model. The OpenAI-compatible adapter has an injectable
-  transport and is tested offline.
+  deterministic scripted model. The provider adapters (OpenAI, Anthropic,
+  Gemini, OpenAI-compatible/local) have injectable transports and are tested
+  offline with fakes.
 
 The guarantees are at-least-once at step granularity. A step that completed is
 never re-executed. A step interrupted before its checkpoint commits is
@@ -217,23 +218,31 @@ Arabic documentation lives in [docs/ar](docs/ar/architecture.md).
 
 ```text
 $ uv run pytest -q
-182 passed
+195 passed
 
 $ uv run pytest -q --cov=src/vates --cov-report=term
-TOTAL  2228 statements  41 missed  98% coverage
+TOTAL  2510 statements  52 missed  98% coverage
 
 $ uv run ruff check
 All checks passed!
 
 $ uv run ruff format --check
-35 files already formatted
+38 files already formatted
 
 $ uv run mypy
-Success: no issues found in 13 source files
+Success: no issues found in 14 source files
 
 $ uv run vates eval --k 3
-11/11 scenarios passed; pass@1=1.000 pass@3=1.000; 33/33 attempts; p50=2.11ms p95=3.69ms
+16/16 scenarios passed; pass@1=1.000 pass@3=1.000; 48/48 attempts; total 0.11s; p50=1.92ms p95=4.03ms
 ```
+
+Model providers plug in behind the same `Model` protocol via
+`vates.make_model(...)`: `openai`, `anthropic`, `gemini`, and
+`openai-compatible`/`local` (no key needed), with injectable transports
+so tests never touch the network. Tool policy composes: `ToolPolicy`
+accepts rules (`AllowlistRule`, `DenylistRule`, `SideEffectCapRule`,
+`ArgPatternRule`) checked with the call arguments before the handler
+runs; rules serialise into the trace so replay rebuilds the same policy.
 
 The package ships `py.typed`. Async callers can use `AsyncRuntime`
 (async `run`/`resume`, sync `cancel`), `acomplete`, and `areplay` from
