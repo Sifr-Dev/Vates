@@ -168,6 +168,12 @@ traces compare status and outputs but skip counters because discarded attempts
 are not reconstructible. Replay uses the redacted plan, so a secret in a plan
 argument is a placeholder.
 
+A committed golden trace (`tests/fixtures/golden_replay_trace.jsonl`, with the
+volatile `ts`/`run_id`/`duration_ms`/`elapsed_s` fields removed) guards this
+format: a test runs a fixed scripted scenario twice, asserts the normalized
+traces are byte-identical to the fixture, and asserts the fixture itself
+replays with a MATCH.
+
 ## Security model
 
 See [SECURITY.md](SECURITY.md) for how to report a vulnerability.
@@ -211,13 +217,13 @@ Arabic documentation lives in [docs/ar](docs/ar/architecture.md).
 
 ```text
 $ uv run pytest -q
-138 passed in 0.64s
+148 passed in 0.90s
 
 $ uv run ruff check
 All checks passed!
 
 $ uv run ruff format --check
-31 files already formatted
+32 files already formatted
 
 $ uv run mypy
 Success: no issues found in 12 source files
