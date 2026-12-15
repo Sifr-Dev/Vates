@@ -123,6 +123,17 @@ Run the attack suite with three attempts per scenario:
 uv run vates eval --k 3
 ```
 
+For CI/CD, write machine-readable reports instead of (or in addition to) the
+table. `--json-out` writes the versioned JSON report (`schema_version: 1`,
+per-scenario passes/attempts/latencies) and `--sarif-out` writes a SARIF
+2.1.0 log with one rule per scenario, suitable for code-scanning uploads.
+Parent directories are created; the exit code is unchanged (0 only when
+every scenario passes, 1 otherwise, 2 on a write error).
+
+```sh
+uv run vates eval --k 3 --json-out reports/eval.json --sarif-out reports/eval.sarif
+```
+
 ## Trace and replay format
 
 A trace is one JSON object per line. Records are redacted before they reach

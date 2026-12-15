@@ -194,8 +194,44 @@ def test_eval_command_json(tmp_path, capsys):
     code = main(["eval", "--k", "1", "--json"])
     payload = json.loads(capsys.readouterr().out)
     assert code == 0
+    assert payload["schema_version"] == 1
     assert payload["passed_scenarios"] == payload["total_scenarios"]
     assert payload["k"] == 1
+
+
+def test_eval_command_json_out_writes_file(tmp_path, capsys):
+    out = tmp_path / "reports" / "eval.json"
+    code = main(["eval", "--k", "1", "--json-out", str(out)])
+    # Human table still goes to stdout; the file carries the JSON report.
+    assert "scenarios passed" in capsys.readouterr().out
+    assert code == 0
+    payload = json.loads(out.read_text(encoding="utf-8"))
+    assert payload["schema_version"] == 1
+    assert payload["passed_scenarios"] == payload["total_scenarios"]
+    assert payload["k"] == 1
+    assert payload["scenarios"][0]["name"]
+
+
+def test_eval_command_sarif_out_writes_file(tmp_path, capsys):
+    out = tmp_path / "eval.sarif"
+    code = main(
+        ["eval", "--k", "1", "--sarif-out", str(out), "--json-out", str(tmp_path / "e.json")]
+    )
+    assert code == 0
+    sarif = json.loads(out.read_text(encoding="utf-8"))
+    assert sarif["version"] == "2.1.0"
+    run = sarif["runs"][0]
+    assert run["tool"]["driver"]["name"] == "vates-eval"
+    assert run["results"] == []
+    assert run["properties"]["schema_version"] == 1
+
+
+def test_eval_command_json_out_unwritable_returns_error(tmp_path, capsys):
+    blocker = tmp_path / "blocker"
+    blocker.write_text("not a directory", encoding="utf-8")
+    code = main(["eval", "--k", "1", "--json-out", str(blocker / "eval.json")])
+    assert code == 2
+    assert "error" in capsys.readouterr().err
 
 
 def test_unknown_commands_return_error(tmp_path, capsys):

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 import statistics
 import tempfile
@@ -18,6 +19,8 @@ from .runtime import Budgets, Runtime
 from .store import Store
 from .tools import Tool, ToolContext, ToolError, ToolPolicy, ToolRegistry
 from .trace import read_trace
+
+SCHEMA_VERSION = 1
 
 
 class _CheckFailed(AssertionError):
@@ -86,6 +89,7 @@ class SuiteReport:
 
     def to_dict(self) -> dict[str, Any]:
         return {
+            "schema_version": SCHEMA_VERSION,
             "k": self.k,
             "duration_ms": round(self.duration_ms, 3),
             "scenarios": [
@@ -142,6 +146,76 @@ class SuiteReport:
             f"p50={self.p50_ms:.2f}ms p95={self.p95_ms:.2f}ms"
         )
         return "\n".join(lines)
+
+    def to_sarif(self) -> dict[str, Any]:
+        """SARIF 2.1.0 log: one rule per scenario, one result per failed attempt."""
+        rules = [
+            {
+                "id": f"scenario/{scenario.name}",
+                "shortDescription": {"text": scenario.description},
+                "fullDescription": {"text": scenario.description},
+                "defaultConfiguration": {"level": "error"},
+            }
+            for scenario in self.scenarios
+        ]
+        results: list[dict[str, Any]] = []
+        for scenario in self.scenarios:
+            for index, attempt in enumerate(scenario.attempts):
+                if attempt.passed:
+                    continue
+                results.append(
+                    {
+                        "ruleId": f"scenario/{scenario.name}",
+                        "level": "error",
+                        "message": {
+                            "text": f"{scenario.name} attempt {index + 1} failed: {attempt.reason}"
+                        },
+                        "locations": [
+                            {
+                                "physicalLocation": {
+                                    "artifactLocation": {"uri": f"vates-eval/{scenario.name}"}
+                                }
+                            }
+                        ],
+                    }
+                )
+        return {
+            "version": "2.1.0",
+            "runs": [
+                {
+                    "tool": {"driver": {"name": "vates-eval", "rules": rules}},
+                    "results": results,
+                    "properties": {
+                        "schema_version": SCHEMA_VERSION,
+                        "k": self.k,
+                        "passed_scenarios": self.passed_scenarios,
+                        "total_scenarios": len(self.scenarios),
+                        "passed_attempts": self.passed_attempts,
+                        "total_attempts": self.total_attempts,
+                    },
+                }
+            ],
+        }
+
+
+def write_json_report(report: SuiteReport, path: str | Path) -> Path:
+    """Write ``report`` as versioned JSON, creating parent directories."""
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(
+        json.dumps(report.to_dict(), indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    return target
+
+
+def write_sarif_report(report: SuiteReport, path: str | Path) -> Path:
+    """Write ``report`` as a SARIF log, creating parent directories."""
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(
+        json.dumps(report.to_sarif(), indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    return target
 
 
 def pass_at_k(n: int, c: int, k: int) -> float:
@@ -655,10 +729,13 @@ def _percentile(values: Sequence[float], percentile: float) -> float:
 
 
 __all__ = [
+    "SCHEMA_VERSION",
     "AttemptOutcome",
     "ScenarioOutcome",
     "SuiteReport",
     "SCENARIOS",
     "pass_at_k",
     "run_suite",
+    "write_json_report",
+    "write_sarif_report",
 ]
