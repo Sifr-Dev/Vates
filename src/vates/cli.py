@@ -10,7 +10,7 @@ from typing import Any
 
 from . import __version__
 from .demo import demo_model, demo_registry
-from .evaluation import run_suite
+from .evaluation import run_suite, write_json_report, write_sarif_report
 from .models import ScriptedModel
 from .plan import Plan, PlanError
 from .replay import ReplayError, replay, replay_summary
@@ -96,7 +96,19 @@ def build_parser() -> argparse.ArgumentParser:
 
     evaluate = sub.add_parser("eval", help="run the evaluation/red-team suite")
     evaluate.add_argument("--k", type=int, default=3, help="attempts per scenario (default 3)")
-    evaluate.add_argument("--json", action="store_true")
+    evaluate.add_argument("--json", action="store_true", help="print the report as JSON")
+    evaluate.add_argument(
+        "--json-out",
+        metavar="PATH",
+        default=None,
+        help="also write the JSON report to PATH (parent directories are created)",
+    )
+    evaluate.add_argument(
+        "--sarif-out",
+        metavar="PATH",
+        default=None,
+        help="also write a SARIF report to PATH (parent directories are created)",
+    )
 
     trace = sub.add_parser("trace", help="print a recorded span tree")
     trace.add_argument("target", nargs="?", help="trace file or run id")
@@ -197,6 +209,10 @@ def _cmd_replay(args: argparse.Namespace) -> int:
 
 def _cmd_eval(args: argparse.Namespace) -> int:
     report = run_suite(args.k)
+    if args.json_out:
+        write_json_report(report, args.json_out)
+    if args.sarif_out:
+        write_sarif_report(report, args.sarif_out)
     if args.json:
         print(json.dumps(report.to_dict(), indent=2, sort_keys=True))
     else:
