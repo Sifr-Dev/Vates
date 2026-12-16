@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import json
 import queue
+import re
 import threading
 import time
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
-from typing import Any, Literal
+from dataclasses import dataclass, field, replace
+from typing import Any, Literal, Protocol
 
 SideEffect = Literal["read", "write", "dangerous"]
 SIDE_EFFECTS: tuple[SideEffect, ...] = ("read", "write", "dangerous")
@@ -135,6 +136,120 @@ class Tool:
         }
 
 
+class PolicyRule(Protocol):
+    """One composable policy rule. ``evaluate`` returns a denial reason or None."""
+
+    @property
+    def name(self) -> str: ...
+
+    def evaluate(self, tool: Tool, args: Mapping[str, Any]) -> str | None: ...
+
+    def to_dict(self) -> dict[str, Any]: ...
+
+
+@dataclass(frozen=True, slots=True)
+class AllowlistRule:
+    tools: frozenset[str]
+    name: str = "allowlist"
+
+    def evaluate(self, tool: Tool, args: Mapping[str, Any]) -> str | None:
+        return None if tool.name in self.tools else f"tool {tool.name!r} is not allowlisted"
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"kind": "allowlist", "tools": sorted(self.tools)}
+
+
+@dataclass(frozen=True, slots=True)
+class DenylistRule:
+    tools: frozenset[str]
+    name: str = "denylist"
+
+    def evaluate(self, tool: Tool, args: Mapping[str, Any]) -> str | None:
+        return f"tool {tool.name!r} is denylisted" if tool.name in self.tools else None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"kind": "denylist", "tools": sorted(self.tools)}
+
+
+@dataclass(frozen=True, slots=True)
+class SideEffectCapRule:
+    """Deny tools whose side-effect rank exceeds the cap (read < write < dangerous)."""
+
+    max_side_effect: str
+    name: str = "side_effect_cap"
+
+    def __post_init__(self) -> None:
+        if self.max_side_effect not in SIDE_EFFECTS:
+            raise ValueError(f"side_effect_cap must be one of {SIDE_EFFECTS}")
+
+    def evaluate(self, tool: Tool, args: Mapping[str, Any]) -> str | None:
+        if _SIDE_EFFECT_RANK[tool.side_effect] > _SIDE_EFFECT_RANK[self.max_side_effect]:
+            return f"side_effect {tool.side_effect!r} exceeds cap {self.max_side_effect!r}"
+        return None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"kind": "side_effect_cap", "max_side_effect": self.max_side_effect}
+
+
+@dataclass(frozen=True, slots=True)
+class ArgPatternRule:
+    """Deny a call when a string argument matches a forbidden pattern.
+
+    Tool-argument injection guard: catches payloads smuggled in plan inputs
+    before the handler runs. ``tool`` scopes the rule to one tool name;
+    ``arg_key`` scopes it to one argument (all string args otherwise).
+    """
+
+    pattern: str
+    tool: str | None = None
+    arg_key: str | None = None
+    name: str = "arg_pattern"
+
+    def __post_init__(self) -> None:
+        try:
+            re.compile(self.pattern)
+        except re.error as exc:
+            raise ValueError(f"invalid arg pattern {self.pattern!r}: {exc}") from exc
+
+    def evaluate(self, tool: Tool, args: Mapping[str, Any]) -> str | None:
+        if self.tool is not None and tool.name != self.tool:
+            return None
+        if self.arg_key is not None:
+            values: list[Any] = [args[self.arg_key]] if self.arg_key in args else []
+        else:
+            values = list(args.values())
+        for value in values:
+            if isinstance(value, str) and re.search(self.pattern, value):
+                label = self.arg_key or "argument"
+                return f"{label} matches forbidden pattern {self.pattern!r}"
+        return None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "kind": "arg_pattern",
+            "pattern": self.pattern,
+            "tool": self.tool,
+            "arg_key": self.arg_key,
+        }
+
+
+def _rule_from_dict(data: Mapping[str, Any]) -> PolicyRule:
+    kind = data.get("kind")
+    if kind == "allowlist":
+        return AllowlistRule(frozenset(data.get("tools", [])))
+    if kind == "denylist":
+        return DenylistRule(frozenset(data.get("tools", [])))
+    if kind == "side_effect_cap":
+        return SideEffectCapRule(str(data["max_side_effect"]))
+    if kind == "arg_pattern":
+        return ArgPatternRule(
+            str(data["pattern"]),
+            tool=data.get("tool"),
+            arg_key=data.get("arg_key"),
+        )
+    raise ValueError(f"unknown policy rule kind {kind!r}")
+
+
 @dataclass(frozen=True, slots=True)
 class ToolPolicy:
     """Deny-by-default for dangerous tools; optional allow/deny lists.
@@ -147,8 +262,13 @@ class ToolPolicy:
     deny: frozenset[str] = frozenset()
     allow_dangerous: bool = False
     dangerous_allowlist: frozenset[str] | None = None
+    rules: tuple[PolicyRule, ...] = ()
 
-    def check(self, tool: Tool) -> None:
+    def with_rules(self, *rules: PolicyRule) -> ToolPolicy:
+        """Return a copy with ``rules`` appended (existing rules kept)."""
+        return replace(self, rules=(*self.rules, *rules))
+
+    def check(self, tool: Tool, args: Mapping[str, Any] | None = None) -> None:
         if self.allow is not None and tool.name not in self.allow:
             raise ToolPolicyError(f"tool {tool.name!r} is not in the allowlist")
         if tool.name in self.deny:
@@ -161,6 +281,12 @@ class ToolPolicy:
                 )
             if self.dangerous_allowlist is not None and tool.name not in self.dangerous_allowlist:
                 raise ToolPolicyError(f"dangerous tool {tool.name!r} is not in dangerous_allowlist")
+        for rule in self.rules:
+            reason = rule.evaluate(tool, args or {})
+            if reason is not None:
+                raise ToolPolicyError(
+                    f"policy rule {rule.name!r} denied tool {tool.name!r}: {reason}"
+                )
 
     def describe(self) -> dict[str, Any]:
         return {
@@ -170,6 +296,7 @@ class ToolPolicy:
             "dangerous_allowlist": (
                 None if self.dangerous_allowlist is None else sorted(self.dangerous_allowlist)
             ),
+            "rules": [rule.to_dict() for rule in self.rules],
         }
 
     @classmethod
@@ -182,6 +309,7 @@ class ToolPolicy:
             deny=frozenset(data.get("deny", [])),
             allow_dangerous=bool(data.get("allow_dangerous", False)),
             dangerous_allowlist=None if dangerous is None else frozenset(dangerous),
+            rules=tuple(_rule_from_dict(rule) for rule in data.get("rules", [])),
         )
 
 
@@ -231,7 +359,7 @@ class ToolRegistry:
         ``after_attempt`` runs after each attempt and also propagates.
         """
         tool = self.get(name)
-        (policy or ToolPolicy()).check(tool)
+        (policy or ToolPolicy()).check(tool, args)
         validate_schema(args, tool.input_schema, path="args")
 
         if dry_run:
