@@ -161,16 +161,7 @@ def replay(trace_path: str | Path) -> ReplayReport:
     missing = sorted({step.tool for step in plan.steps if step.tool} - set(registry.names()))
     if missing:
         raise ReplayError(f"trace has no metadata for tools: {missing}")
-    policy = ToolPolicy(
-        allow=None if trace.policy.get("allow") is None else frozenset(trace.policy["allow"]),
-        deny=frozenset(trace.policy.get("deny", [])),
-        allow_dangerous=bool(trace.policy.get("allow_dangerous", False)),
-        dangerous_allowlist=(
-            None
-            if trace.policy.get("dangerous_allowlist") is None
-            else frozenset(trace.policy["dangerous_allowlist"])
-        ),
-    )
+    policy = ToolPolicy.from_dict(trace.policy)
     budgets_data = dict(trace.budgets)
     if budgets_data.get("max_wall_seconds") is not None:
         report.notes.append("wall-clock budget ignored during replay")
