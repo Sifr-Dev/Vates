@@ -1,0 +1,54 @@
+# Template GitHub Actions workflow for projects using Vates.
+# Copy to .github/workflows/validate-vates.yml in your repository.
+#
+# Runs the Vates checks offline (scripted model, fake transports) and
+# publishes the evaluation suite as JUnit XML, JSON, SARIF (code scanning),
+# and a standalone HTML audit report.
+
+name: validate-vates
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run ruff check
+      - run: uv run ruff format --check
+      - run: uv run mypy
+      - run: uv run pytest -q
+      - name: Run Vates evaluation suite with reports
+        run: >
+          uv run vates eval --k 3
+          --json-out reports/eval.json
+          --sarif-out reports/eval.sarif
+          --junit-out reports/eval.xml
+          --html-out reports/eval.html
+      - name: Upload HTML audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vates-report-${{ matrix.python-version }}
+          path: reports/
+      - name: Upload SARIF to code scanning
+        if: always() && matrix.python-version == '3.12'
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: reports/eval.sarif
+          category: vates-eval
