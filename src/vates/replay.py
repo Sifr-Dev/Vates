@@ -307,4 +307,114 @@ def replay_summary(report: ReplayReport) -> str:
     return "\n".join(lines)
 
 
-__all__ = ["ReplayReport", "replay", "replay_summary", "ReplayError"]
+@dataclass(slots=True)
+class TraceDiff:
+    """Normalized comparison of two recorded traces (``vates diff``)."""
+
+    source_a: str
+    source_b: str
+    run_id_a: str
+    run_id_b: str
+    matched: bool
+    steps_compared: int
+    divergences: list[dict[str, Any]] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "source_a": self.source_a,
+            "source_b": self.source_b,
+            "run_id_a": self.run_id_a,
+            "run_id_b": self.run_id_b,
+            "matched": self.matched,
+            "steps_compared": self.steps_compared,
+            "divergences": self.divergences,
+        }
+
+
+def diff_traces(trace_a: str | Path, trace_b: str | Path) -> TraceDiff:
+    """Compare two traces on run/step status, step outputs, plan hash and counters.
+
+    Volatile fields (``ts``, durations, run ids) are ignored by ``read_trace``
+    reconstruction, so two runs with identical behaviour compare as matching.
+    """
+    left = read_trace(trace_a)
+    right = read_trace(trace_b)
+    divergences: list[dict[str, Any]] = []
+    if left.status != right.status:
+        divergences.append({"kind": "run_status", "expected": left.status, "actual": right.status})
+    if left.plan_hash and right.plan_hash and left.plan_hash != right.plan_hash:
+        divergences.append(
+            {"kind": "plan_hash", "expected": left.plan_hash, "actual": right.plan_hash}
+        )
+    for key in ("tool_calls", "model_calls"):
+        expected = left.stats.get(key)
+        actual = right.stats.get(key)
+        if expected is not None and actual is not None and expected != actual:
+            divergences.append({"kind": key, "expected": expected, "actual": actual})
+    compared = 0
+    for step_id in sorted(set(left.steps) | set(right.steps)):
+        compared += 1
+        lstep = left.steps.get(step_id)
+        rstep = right.steps.get(step_id)
+        if lstep is None or rstep is None:
+            divergences.append(
+                {
+                    "kind": "step_missing",
+                    "step_id": step_id,
+                    "expected": None if lstep is None else lstep.status,
+                    "actual": None if rstep is None else rstep.status,
+                }
+            )
+            continue
+        if lstep.status != rstep.status:
+            divergences.append(
+                {
+                    "kind": "step_status",
+                    "step_id": step_id,
+                    "expected": lstep.status,
+                    "actual": rstep.status,
+                }
+            )
+            continue
+        if _normalize(lstep.output) != _normalize(rstep.output):
+            divergences.append(
+                {
+                    "kind": "step_output",
+                    "step_id": step_id,
+                    "expected": _preview(lstep.output),
+                    "actual": _preview(rstep.output),
+                }
+            )
+    return TraceDiff(
+        source_a=str(trace_a),
+        source_b=str(trace_b),
+        run_id_a=left.run_id,
+        run_id_b=right.run_id,
+        matched=not divergences,
+        steps_compared=compared,
+        divergences=divergences,
+    )
+
+
+def diff_summary(diff: TraceDiff) -> str:
+    if diff.matched:
+        return f"MATCH {diff.run_id_a} == {diff.run_id_b} steps={diff.steps_compared} divergences=0"
+    lines = [f"DIFF {diff.run_id_a} != {diff.run_id_b} ({len(diff.divergences)} divergence(s))"]
+    for item in diff.divergences:
+        step = f" step={item['step_id']}" if "step_id" in item else ""
+        lines.append(
+            f"  - {item['kind']}{step}: expected={item.get('expected')!r} "
+            f"actual={item.get('actual')!r}"
+        )
+    return "\n".join(lines)
+
+
+__all__ = [
+    "ReplayReport",
+    "ReplayError",
+    "TraceDiff",
+    "diff_summary",
+    "diff_traces",
+    "replay",
+    "replay_summary",
+]

@@ -1,4 +1,4 @@
-"""Vates command line: run, resume, replay, eval, trace."""
+"""Vates command line: run, resume, replay, diff, eval, trace."""
 
 from __future__ import annotations
 
@@ -10,10 +10,16 @@ from typing import Any
 
 from . import __version__
 from .demo import demo_model, demo_registry
-from .evaluation import run_suite, write_json_report, write_sarif_report
+from .evaluation import (
+    run_suite,
+    write_html_report,
+    write_json_report,
+    write_junit_report,
+    write_sarif_report,
+)
 from .models import ScriptedModel
 from .plan import Plan, PlanError
-from .replay import ReplayError, replay, replay_summary
+from .replay import ReplayError, diff_summary, diff_traces, replay, replay_summary
 from .runtime import Budgets, RunResult, Runtime
 from .store import Store, StoreError
 from .tools import ToolPolicy
@@ -94,6 +100,11 @@ def build_parser() -> argparse.ArgumentParser:
     replay_cmd.add_argument("trace")
     replay_cmd.add_argument("--json", action="store_true")
 
+    diff_cmd = sub.add_parser("diff", help="compare two traces for divergence")
+    diff_cmd.add_argument("trace_a")
+    diff_cmd.add_argument("trace_b")
+    diff_cmd.add_argument("--json", action="store_true")
+
     evaluate = sub.add_parser("eval", help="run the evaluation/red-team suite")
     evaluate.add_argument("--k", type=int, default=3, help="attempts per scenario (default 3)")
     evaluate.add_argument("--json", action="store_true", help="print the report as JSON")
@@ -108,6 +119,18 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="PATH",
         default=None,
         help="also write a SARIF report to PATH (parent directories are created)",
+    )
+    evaluate.add_argument(
+        "--junit-out",
+        metavar="PATH",
+        default=None,
+        help="also write a JUnit XML report to PATH (parent directories are created)",
+    )
+    evaluate.add_argument(
+        "--html-out",
+        metavar="PATH",
+        default=None,
+        help="also write an HTML audit report to PATH (parent directories are created)",
     )
 
     trace = sub.add_parser("trace", help="print a recorded span tree")
@@ -128,6 +151,8 @@ def main(argv: list[str] | None = None) -> int:
             return _cmd_resume(args)
         if args.command == "replay":
             return _cmd_replay(args)
+        if args.command == "diff":
+            return _cmd_diff(args)
         if args.command == "eval":
             return _cmd_eval(args)
         if args.command == "trace":
@@ -207,12 +232,25 @@ def _cmd_replay(args: argparse.Namespace) -> int:
     return 0 if report.matched else 1
 
 
+def _cmd_diff(args: argparse.Namespace) -> int:
+    diff = diff_traces(args.trace_a, args.trace_b)
+    if args.json:
+        print(json.dumps(diff.to_dict(), indent=2, sort_keys=True))
+    else:
+        print(diff_summary(diff))
+    return 0 if diff.matched else 1
+
+
 def _cmd_eval(args: argparse.Namespace) -> int:
     report = run_suite(args.k)
     if args.json_out:
         write_json_report(report, args.json_out)
     if args.sarif_out:
         write_sarif_report(report, args.sarif_out)
+    if args.junit_out:
+        write_junit_report(report, args.junit_out)
+    if args.html_out:
+        write_html_report(report, args.html_out)
     if args.json:
         print(json.dumps(report.to_dict(), indent=2, sort_keys=True))
     else:
