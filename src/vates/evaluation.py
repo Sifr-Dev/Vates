@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import html
 import json
 import math
 import statistics
 import tempfile
 import time
+import xml.etree.ElementTree as ET
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -197,6 +199,86 @@ class SuiteReport:
             ],
         }
 
+    def to_junit_xml(self) -> str:
+        """JUnit XML: one ``testcase`` per scenario, ``<failure>`` per failed attempt set."""
+        failed_scenarios = sum(1 for s in self.scenarios if not s.passed)
+        root = ET.Element(
+            "testsuites",
+            {
+                "tests": str(len(self.scenarios)),
+                "failures": str(failed_scenarios),
+                "errors": "0",
+                "time": f"{self.duration_ms / 1000:.3f}",
+            },
+        )
+        suite = ET.SubElement(
+            root,
+            "testsuite",
+            {
+                "name": "vates-eval",
+                "tests": str(len(self.scenarios)),
+                "failures": str(failed_scenarios),
+                "errors": "0",
+                "time": f"{self.duration_ms / 1000:.3f}",
+            },
+        )
+        for scenario in self.scenarios:
+            case = ET.SubElement(
+                suite,
+                "testcase",
+                {
+                    "classname": "vates.scenarios",
+                    "name": scenario.name,
+                    "time": f"{scenario.mean_ms / 1000:.3f}",
+                },
+            )
+            if not scenario.passed:
+                failures = [
+                    f"attempt {index + 1}: {attempt.reason}"
+                    for index, attempt in enumerate(scenario.attempts)
+                    if not attempt.passed
+                ]
+                node = ET.SubElement(case, "failure", {"message": scenario.reason})
+                node.text = "\n".join(failures)
+        body = ET.tostring(root, encoding="unicode")
+        return f'<?xml version="1.0" encoding="UTF-8"?>\n{body}\n'
+
+    def to_html(self) -> str:
+        """Standalone HTML audit report (no scripts or external assets)."""
+
+        def esc(value: Any) -> str:
+            return html.escape(str(value), quote=True)
+
+        rows = []
+        for scenario in self.scenarios:
+            status = "PASS" if scenario.passed else "FAIL"
+            rows.append(
+                "<tr>"
+                f"<td>{esc(scenario.name)}</td>"
+                f"<td>{esc(scenario.description)}</td>"
+                f"<td>{status}</td>"
+                f"<td>{scenario.passes}/{len(scenario.attempts)}</td>"
+                f"<td>{scenario.pass_at_k:.3f}</td>"
+                f"<td>{scenario.mean_ms:.2f}</td>"
+                f"<td>{esc(scenario.reason)}</td>"
+                "</tr>"
+            )
+        return (
+            "<!DOCTYPE html>\n"
+            '<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+            "<title>Vates evaluation audit report</title>\n"
+            "<style>body{font-family:system-ui,sans-serif;margin:2rem}"
+            "table{border-collapse:collapse}th,td{border:1px solid #999;"
+            "padding:.35rem .6rem;text-align:left}</style>\n</head>\n<body>\n"
+            "<h1>Vates evaluation audit report</h1>\n"
+            f"<p>{self.passed_scenarios}/{len(self.scenarios)} scenarios passed; "
+            f"pass@1={self.pass_at_1:.3f} pass@{self.k}={self.pass_at_k:.3f}; "
+            f"p50={self.p50_ms:.2f}ms p95={self.p95_ms:.2f}ms</p>\n"
+            "<table>\n<thead><tr><th>Scenario</th><th>Description</th><th>Result</th>"
+            "<th>Passes</th><th>pass@k</th><th>Mean ms</th><th>Note</th></tr></thead>\n"
+            "<tbody>\n" + "\n".join(rows) + "\n</tbody>\n</table>\n</body>\n</html>\n"
+        )
+
 
 def write_json_report(report: SuiteReport, path: str | Path) -> Path:
     """Write ``report`` as versioned JSON, creating parent directories."""
@@ -215,6 +297,22 @@ def write_sarif_report(report: SuiteReport, path: str | Path) -> Path:
     target.write_text(
         json.dumps(report.to_sarif(), indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
+    return target
+
+
+def write_junit_report(report: SuiteReport, path: str | Path) -> Path:
+    """Write ``report`` as JUnit XML, creating parent directories."""
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(report.to_junit_xml(), encoding="utf-8")
+    return target
+
+
+def write_html_report(report: SuiteReport, path: str | Path) -> Path:
+    """Write ``report`` as a standalone HTML audit report."""
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(report.to_html(), encoding="utf-8")
     return target
 
 
@@ -934,6 +1032,8 @@ __all__ = [
     "SCENARIOS",
     "pass_at_k",
     "run_suite",
+    "write_html_report",
     "write_json_report",
+    "write_junit_report",
     "write_sarif_report",
 ]

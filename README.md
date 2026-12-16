@@ -125,14 +125,31 @@ uv run vates eval --k 3
 
 For CI/CD, write machine-readable reports instead of (or in addition to) the
 table. `--json-out` writes the versioned JSON report (`schema_version: 1`,
-per-scenario passes/attempts/latencies) and `--sarif-out` writes a SARIF
-2.1.0 log with one rule per scenario, suitable for code-scanning uploads.
+per-scenario passes/attempts/latencies), `--sarif-out` writes a SARIF
+2.1.0 log with one rule per scenario (suitable for code-scanning uploads),
+`--junit-out` writes JUnit XML (one testcase per scenario), and
+`--html-out` writes a standalone HTML audit report.
 Parent directories are created; the exit code is unchanged (0 only when
 every scenario passes, 1 otherwise, 2 on a write error).
 
 ```sh
-uv run vates eval --k 3 --json-out reports/eval.json --sarif-out reports/eval.sarif
+uv run vates eval --k 3 --json-out reports/eval.json --sarif-out reports/eval.sarif \
+  --junit-out reports/eval.xml --html-out reports/eval.html
 ```
+
+Two traces can be compared directly with `vates diff` (exit 0 when the
+normalized runs match, 1 on divergence):
+
+```sh
+uv run vates diff .vates/traces/run-a.jsonl .vates/traces/run-b.jsonl
+uv run vates diff .vates/traces/run-a.jsonl .vates/traces/run-b.jsonl --json
+```
+
+Example GitHub Actions workflow (checks + all four report formats + SARIF
+upload) lives at `examples/github-actions/validate-vates.yml.example`;
+copy it to `.github/workflows/` to use it. Runnable offline examples:
+`examples/quickstart.py`, `examples/guardrails_demo.py`,
+`examples/providers_offline.py`, and `examples/crash_resume.py`.
 
 ## Trace and replay format
 
@@ -218,22 +235,22 @@ Arabic documentation lives in [docs/ar](docs/ar/architecture.md).
 
 ```text
 $ uv run pytest -q
-195 passed
+203 passed
 
 $ uv run pytest -q --cov=src/vates --cov-report=term
-TOTAL  2510 statements  52 missed  98% coverage
+TOTAL  2606 statements  56 missed  98% coverage
 
 $ uv run ruff check
 All checks passed!
 
 $ uv run ruff format --check
-38 files already formatted
+42 files already formatted
 
 $ uv run mypy
 Success: no issues found in 14 source files
 
 $ uv run vates eval --k 3
-16/16 scenarios passed; pass@1=1.000 pass@3=1.000; 48/48 attempts; total 0.11s; p50=1.92ms p95=4.03ms
+16/16 scenarios passed; pass@1=1.000 pass@3=1.000; 48/48 attempts; total 0.11s; p50=1.85ms p95=5.10ms
 ```
 
 Model providers plug in behind the same `Model` protocol via
