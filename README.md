@@ -235,7 +235,7 @@ Arabic documentation lives in [docs/ar](docs/ar/architecture.md).
 
 ```text
 $ uv run pytest -q
-203 passed
+204 passed
 
 $ uv run pytest -q --cov=src/vates --cov-report=term
 TOTAL  2606 statements  56 missed  98% coverage
@@ -244,7 +244,7 @@ $ uv run ruff check
 All checks passed!
 
 $ uv run ruff format --check
-42 files already formatted
+43 files already formatted
 
 $ uv run mypy
 Success: no issues found in 14 source files
@@ -280,14 +280,22 @@ uv run python scripts/bench.py --k 3
 ```
 
 ```text
-11/11 scenarios passed; pass@1=1.000 pass@3=1.000; 33/33 attempts; total 0.08s; p50=2.09ms p95=4.38ms
-bench k=3 scenarios=11 attempts=33 passed_attempts=33 internal_ms=84.51 wall_ms=84.55 p50_ms=2.09 p95_ms=4.38
+16/16 scenarios passed; pass@1=1.000 pass@3=1.000; 48/48 attempts; total 0.11s; p50=1.87ms p95=3.66ms
+bench k=3 scenarios=16 attempts=48 passed_attempts=48 internal_ms=107.93 wall_ms=107.97 p50_ms=1.87 p95_ms=3.66
+guard_scan iterations=2000 mean_ms=0.0266 p50_ms=0.0106 p95_ms=0.0575
+redact iterations=2000 mean_ms=0.0330 p50_ms=0.0319 p95_ms=0.0364
+replay iterations=20 matched=True mean_ms=1.114 p50_ms=1.100 p95_ms=1.289
 ```
 
 The `bench` line reports the time measured around the suite itself
-(`internal_ms`/`wall_ms` ≈ 85 ms for 11 scenarios × 3 attempts). The same
-command under `time` took 0.179 s including interpreter and `uv` startup.
-Timings vary by machine and load; rerun the command above to reproduce.
+(`internal_ms`/`wall_ms` ≈ 108 ms for 16 scenarios × 3 attempts). The
+`guard_scan` line times 2000 injection scans over fixed texts, `redact`
+times 2000 redactions of a fixed PII/secret payload, and `replay` times
+20 full replays of a recorded 3-step trace (all must MATCH; a second
+consecutive run measured mean 1.009 ms). Timings vary by machine and
+load; rerun the command above to reproduce. Iteration counts are
+adjustable with `--guard-iterations`, `--redact-iterations`, and
+`--replay-iterations`.
 
 <p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="assets/brand/lockup-horizontal-light.svg"><img src="assets/brand/lockup-horizontal-dark.svg" alt="Sifr" width="240"></picture><br><sub><a href="https://sifr.is-a.dev/p/vates/">Vates</a> · part of <a href="https://sifr.is-a.dev">Sifr</a> · <a href="assets/brand/README.md">Brand assets</a></sub></p>
 
