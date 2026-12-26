@@ -4,8 +4,8 @@ Runs a fixed scripted-model scenario twice and asserts the two traces are
 byte-identical after removing the volatile fields (``ts``, ``run_id``,
 ``duration_ms``, ``elapsed_s``), and that both match the committed golden
 fixture. The golden fixture itself must also replay with a MATCH, so a
-silent change to the trace record shape — which would break replay of
-previously recorded traces — fails this suite.
+silent change to the trace record shape, which would break replay of
+previously recorded traces, fails this suite.
 
 Regenerate the fixture after an intentional trace-shape change with:
 
